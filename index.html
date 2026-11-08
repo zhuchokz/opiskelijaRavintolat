@@ -1,20 +1,19 @@
 <!DOCTYPE html>
 <html lang="fi">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Opiskelijaravintolat</title>
-  
+
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-    crossorigin=""/>  
-  
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-    crossorigin=""></script>  
-  
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
   <link rel="stylesheet" href="css/style.css">
-  
+
   <script src="js/app.js" defer></script>
 </head>
 
@@ -31,7 +30,9 @@
   </header>
 
   <main>
-    <div id="error-alert" style="display: none; color: red; background: #fee2e2; padding: 10px; border-radius: 4px; font-weight: bold; margin-bottom: 15px;"></div>
+    <div id="error-alert"
+      style="display: none; color: red; background: #fee2e2; padding: 10px; border-radius: 4px; font-weight: bold; margin-bottom: 15px;">
+    </div>
 
     <section id="controls">
       <div class="filter-group">
@@ -60,6 +61,7 @@
           <tr>
             <th>Ravintola</th>
             <th>Osoite</th>
+            <th></th>
           </tr>
         </thead>
         <tbody id="restaurant-tbody">
@@ -87,8 +89,10 @@
         <input type="password" id="reg-password" placeholder="Salasana" required>
         <button type="submit">Luo tili</button>
       </form>
-      <button id="auth-close-trigger" style="margin-top: 10px; background: #666; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer;">Sulje</button>
+      <button id="auth-close-trigger"
+        style="margin-top: 10px; background: #666; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer;">Sulje</button>
     </div>
   </dialog>
 </body>
+
 </html>

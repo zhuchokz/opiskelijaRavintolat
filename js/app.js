@@ -9,7 +9,7 @@ const API = {
     async getDailyMenu(id, lang = 'fi') {
         return await fetch(`${API_BASE_URL}/api/v1/restaurants/daily/${id}/${lang}`);
     },
-      async register(username, email, password) {
+    async register(username, email, password) {
         const response = await fetch(`${API_BASE_URL}/api/v1/users`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -34,7 +34,8 @@ const state = {
     map: null,
     markers: [],
     token: null,
-    user: null
+    user: null,
+    favorites: JSON.parse(localStorage.getItem('favouriteRestaurants')) || []
 };
 
 const tbodyElement = document.getElementById('restaurant-tbody');
@@ -88,9 +89,7 @@ function populateCityFilter() {
         option.textContent = city;
         filterCityEl.appendChild(option);
     });
-}
-
-function renderRestaurants(closestId = null) {
+}function renderRestaurants(closestId = null) {
     if (!tbodyElement) return;
     tbodyElement.innerHTML = '';
 
@@ -100,13 +99,43 @@ function renderRestaurants(closestId = null) {
 
         if (restaurant._id === state.selectedRestaurantId) tr.classList.add('highlight');
         if (restaurant._id === closestId) tr.classList.add('closest');
+        
+        const isFav = state.favorites.includes(restaurant._id);
+        if (isFav) tr.classList.add('favorite');
 
-        tr.innerHTML = `<td>${restaurant.name}</td><td>${restaurant.address}</td>`;
+        const starSymbol = isFav ? '★' : '☆';
+
+        tr.innerHTML = `
+            <td>${restaurant.name}</td>
+            <td>${restaurant.address}</td>
+            <td style="text-align: center; width: 40px;">
+                <span class="star-click" style="cursor: pointer; font-size: 1.2rem; color: #eab308;">${starSymbol}</span>
+            </td>
+        `;
+
+        const starEl = tr.querySelector('.star-click');
+        starEl.addEventListener('click', (e) => {
+            e.stopPropagation(); 
+            
+            const index = state.favorites.indexOf(restaurant._id);
+            if (index === -1) {
+                state.favorites.push(restaurant._id);
+            } else {
+                state.favorites.splice(index, 1);
+            }
+
+            localStorage.setItem('favouriteRestaurants', JSON.stringify(state.favorites));
+            
+            renderRestaurants(closestId);
+        });
 
         tr.addEventListener('click', () => dispatchRowActivation(restaurant, tr));
+        
         tbodyElement.appendChild(tr);
     });
 }
+
+
 
 function updateMapMarkers() {
     if (!state.map) return;
@@ -143,53 +172,106 @@ async function dispatchRowActivation(restaurant, rowRef) {
     }
 
     if (!dialogElement) return;
-    dialogElement.innerHTML = `<p>Loading menu...</p>`;
+    
+
+    dialogElement.innerHTML = `
+      <h2>${restaurant.name}</h2>
+      <p><strong>Address:</strong> ${restaurant.address}, ${restaurant.city}</p>
+      <p><strong>Company:</strong> ${restaurant.company}</p>
+      
+      <div class="menu-tabs" style="margin: 15px 0; display: flex; gap: 10px;">
+        <button id="btn-daily-menu" class="active" style="padding: 8px 12px; cursor: pointer;">Päivän ruokalista</button>
+        <button id="btn-weekly-menu" style="padding: 8px 12px; cursor: pointer;">Viikon ruokalista</button>
+      </div>
+      
+      <div id="menu-content-area"><p>Loading menu...</p></div>
+      
+      <hr style="border: none; border-top: 1px solid #ddd6fe; margin: 15px 0;">
+      <button id="modal-close-trigger">Close</button>
+    `;
+
     dialogElement.showModal();
 
-    try {
-        const menuResponse = await API.getDailyMenu(restaurant._id, 'fi');
-        let compiledMenuStructure = '<p><strong>Päivän Ruokalista (Today\'s Menu):</strong></p>';
+    const contentArea = document.getElementById('menu-content-area');
+    const btnDaily = document.getElementById('btn-daily-menu');
+    const btnWeekly = document.getElementById('btn-weekly-menu');
 
-        if (menuResponse.ok) {
-            const menuPayload = await menuResponse.json();
-            if (menuPayload.courses && menuPayload.courses.length > 0) {
-                menuPayload.courses.forEach(dish => {
-                    compiledMenuStructure += `
-                        <p style="margin: 4px 0; padding-left: 5px; font-size: 0.9rem; border-left: 2px solid #ddd6fe;">
-                          ${dish.name} <em>(${dish.diets || 'Standard'})</em> — <strong>${dish.price || 'N/A'}</strong>
-                        </p>`;
-                });
-            } else {
-                compiledMenuStructure += `<p>No courses scheduled for today.</p>`;
-            }
-        } else {
-            compiledMenuStructure += `<p style="color: red;">Daily menu currently unavailable.</p>';`
-        }
-
-        dialogElement.innerHTML = `
-          <h2>${restaurant.name}</h2>
-          <p><strong>Address:</strong> ${restaurant.address}, ${restaurant.city}</p>
-          <p><strong>Company:</strong> ${restaurant.company}</p>
-          <hr style="border: none; border-top: 1px solid #ddd6fe; margin: 10px 0;">
-          ${compiledMenuStructure}
-          <button id="modal-close-trigger">Close</button>
-        `;
-
-        document.getElementById('modal-close-trigger').addEventListener('click', () => {
-            dialogElement.close();
-        });
-
-    } catch (error) {
-        dialogElement.innerHTML = `
-          <h2>Error</h2>
-          <p style="color: red;">Failed to fetch daily menu streams.</p>
-          <button id="modal-close-trigger">Close</button>
-        `;
-        document.getElementById('modal-close-trigger').addEventListener('click', () => {
-            dialogElement.close();
-        });
+    function setActiveTab(activeBtn) {
+        [btnDaily, btnWeekly].forEach(btn => btn.style.background = '#eee');
+        activeBtn.style.background = '#ddd6fe';
     }
+
+    async function loadDaily() {
+        setActiveTab(btnDaily);
+        contentArea.innerHTML = '<p>Loading daily menu...</p>';
+        try {
+            const menuResponse = await API.getDailyMenu(restaurant._id, 'fi');
+            let compiled = '';
+            if (menuResponse.ok) {
+                const menuPayload = await menuResponse.json();
+                if (menuPayload.courses && menuPayload.courses.length > 0) {
+                    menuPayload.courses.forEach(dish => {
+                        compiled += `
+                            <p style="margin: 6px 0; padding-left: 8px; font-size: 0.9rem; border-left: 2px solid #ddd6fe;">
+                              ${dish.name} <em>(${dish.diets || 'Standard'})</em> — <strong>${dish.price || 'N/A'}</strong>
+                            </p>`;
+                    });
+                } else {
+                    compiled += `<p>Ei ruokalistaa tälle päivälle (No courses scheduled for today).</p>`;
+                }
+            } else {
+                compiled += `<p style="color: red;">Päivän ruokalista ei ole saatavilla.</p>`;
+            }
+            contentArea.innerHTML = compiled;
+        } catch (e) {
+            contentArea.innerHTML = '<p style="color: red;">Virhe ladattaessa päivän ruokalistaa.</p>';
+        }
+    }
+
+    async function loadWeekly() {
+        setActiveTab(btnWeekly);
+        contentArea.innerHTML = '<p>Loading weekly menu...</p>';
+        try {
+            const menuResponse = await API.getWeeklyMenu(restaurant._id, 'fi');
+            let compiled = '';
+            if (menuResponse.ok) {
+                const menuPayload = await menuResponse.json();
+                if (menuPayload.days && menuPayload.days.length > 0) {
+                    menuPayload.days.forEach(day => {
+                        compiled += `<h3 style="margin-top: 15px; font-size: 1rem; color: #4c1d95;">${day.date || 'Päivämäärä puuttuu'}</h3>`;
+                        if (day.courses && day.courses.length > 0) {
+                            day.courses.forEach(dish => {
+                                compiled += `
+                                    <p style="margin: 4px 0 4px 10px; padding-left: 8px; font-size: 0.9rem; border-left: 2px solid #c084fc;">
+                                      ${dish.name} <em>(${dish.diets || 'Standard'})</em> — <strong>${dish.price || 'N/A'}</strong>
+                                    </p>`;
+                            });
+                        } else {
+                            compiled += `<p style="margin-left: 10px; font-style: italic; color: #666;">Ei ruokia ilmoitettu.</p>`;
+                        }
+                    });
+                } else {
+                    compiled += `<p>Ei viikon ruokalistaa saatavilla (No weekly menu scheduled).</p>`;
+                }
+            } else {
+                compiled += `<p style="color: red;">Viikon ruokalista ei ole saatavilla.</p>`;
+            }
+            contentArea.innerHTML = compiled;
+        } catch (e) {
+            contentArea.innerHTML = '<p style="color: red;">Virhe ladattaessa viikon ruokalistaa.</p>';
+        }
+    }
+
+    btnDaily.addEventListener('click', loadDaily);
+    btnWeekly.addEventListener('click', loadWeekly);
+
+    document.getElementById('modal-close-trigger').addEventListener('click', () => {
+        dialogElement.close();
+    });
+
+    await loadDaily();
 }
+
 
 function filterRestaurants() {
     const city = filterCityEl ? filterCityEl.value : 'all';
@@ -271,20 +353,20 @@ function setupEventListeners() {
     }
     if (registerForm) {
         registerForm.addEventListener('submit', async (e) => {
-            e.preventDefault(); 
-            
+            e.preventDefault();
+
             const regUsername = document.getElementById('reg-username').value;
             const regEmail = document.getElementById('reg-email').value;
             const regPassword = document.getElementById('reg-password').value;
 
             try {
                 const res = await API.register(regUsername, regEmail, regPassword);
-                
+
                 if (res && res.data) {
                     alert(`Käyttäjätili luotu onnistuneesti! \nMessage: ${res.message}`);
-                    
+
                     tabLogin.click();
-                    
+
                     registerForm.reset();
                 } else {
                     alert(res.message || 'Rekisteröinti epäonnistui! Tarkista tiedot.');
@@ -314,6 +396,7 @@ function setupEventListeners() {
                 if (userProfileNav) userProfileNav.classList.remove('hidden');
                 if (navUsername) navUsername.textContent = state.user.username;
                 alert('Kirjautuminen onnistui!');
+                renderRestaurants();
             } else {
                 alert(res.message || 'Kirjautumisvirhe');
             }
