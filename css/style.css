@@ -81,6 +81,14 @@ tr.favorite {
     gap: 1rem;
 }
 
+#nav-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--white);
+}
+
 #logout-btn {
     background: rgba(255, 255, 255, 0.15) !important;
     color: var(--white) !important;
@@ -99,6 +107,16 @@ main {
     display: flex;
     flex-direction: column;
     gap: 20px;
+}
+
+#error-alert {
+    display: none;
+    color: #b91c1c;
+    background: #fee2e2;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    border: 1px solid #fecaca;
 }
 
 #controls {
@@ -190,11 +208,46 @@ select:focus {
     margin-bottom: 30px;
 }
 
+.table-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
 #restaurant-table-wrapper h2 {
     color: var(--primary-purple);
     font-size: 1.4rem;
     font-weight: 700;
-    margin-bottom: 15px;
+    margin: 0;
+}
+
+#favorites-filter-bar {
+    display: flex;
+    align-items: center;
+    background: var(--light-purple);
+    padding: 8px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border-purple);
+}
+
+.favorites-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--primary-purple);
+    font-size: 0.95rem;
+}
+
+#filter-favorites {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--primary-purple);
+    cursor: pointer;
 }
 
 table {
@@ -247,11 +300,18 @@ dialog {
     border-radius: 16px;
     padding: 30px;
     box-shadow: var(--shadow-lg);
-    max-width: 460px;
-    width: 100%;
+    max-width: 750px;
+    width: 90%;
+    max-height: 85vh;
+    overflow-y: auto;
     margin: auto;
     outline: none;
     animation: zoomIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+#auth-modal,
+#profile-modal {
+    max-width: 460px;
 }
 
 @keyframes zoomIn {
@@ -297,9 +357,46 @@ dialog p[style*="border-left"] {
     margin: 8px 0 !important;
 }
 
-/* Кнопка закрытия окон */
+.profile-summary {
+    text-align: center;
+    margin-bottom: 15px;
+}
+
+#profile-avatar-preview {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid var(--primary-purple);
+    margin: 0 auto;
+}
+
+#fav-restaurant-display {
+    margin-top: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+#avatar-form {
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--border-purple);
+}
+
+.form-section-label {
+    font-weight: 600;
+    color: var(--primary-purple);
+    font-size: 0.95rem;
+}
+
+.star-cell {
+    text-align: center;
+    width: 40px;
+}
+
 #modal-close-trigger,
-#auth-close-trigger {
+#auth-close-trigger,
+#profile-close-trigger {
     background: var(--light-purple) !important;
     color: var(--primary-purple) !important;
     border: 1px solid var(--border-purple) !important;
@@ -314,7 +411,8 @@ dialog p[style*="border-left"] {
 }
 
 #modal-close-trigger:hover,
-#auth-close-trigger:hover {
+#auth-close-trigger:hover,
+#profile-close-trigger:hover {
     background: var(--primary-purple) !important;
     color: var(--white) !important;
     border-color: var(--primary-purple) !important;
@@ -412,8 +510,9 @@ form button[type="submit"]:hover {
         width: 100%;
     }
 
-    th:nth-child(2),
-    td:nth-child(2) {
-        display: none;
+    th,
+    td {
+        padding: 10px 8px;
+        font-size: 0.85rem;
     }
 }

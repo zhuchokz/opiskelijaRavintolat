@@ -5,16 +5,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Opiskelijaravintolat</title>
-
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
   <link rel="stylesheet" href="css/style.css">
-
-  <script src="js/app.js" defer></script>
+  <script type="module" src="js/app.js"></script>
 </head>
 
 <body>
@@ -23,16 +21,16 @@
     <div id="auth-section">
       <button id="login-nav-btn">Kirjaudu / Rekisteröidy</button>
       <div id="user-profile-nav" class="hidden">
+        <img id="nav-avatar" src="data:," alt="Avatar" class="hidden">
         <span id="nav-username"></span>
+        <button id="profile-nav-btn">Profiili</button>
         <button id="logout-btn">Kirjaudu ulos</button>
       </div>
     </div>
   </header>
 
   <main>
-    <div id="error-alert"
-      style="display: none; color: red; background: #fee2e2; padding: 10px; border-radius: 4px; font-weight: bold; margin-bottom: 15px;">
-    </div>
+    <div id="error-alert"></div>
 
     <section id="controls">
       <div class="filter-group">
@@ -55,13 +53,22 @@
     <div id="map"></div>
 
     <section id="restaurant-table-wrapper">
-      <h2>Ravintolalista</h2>
+      <div class="table-header-row">
+        <h2>Ravintolalista</h2>
+        <div id="favorites-filter-bar">
+          <label for="filter-favorites" class="favorites-label">
+            <input type="checkbox" id="filter-favorites">
+            Näytä vain suosikit ★
+          </label>
+        </div>
+      </div>
+
       <table>
         <thead>
           <tr>
             <th>Ravintola</th>
             <th>Osoite</th>
-            <th></th>
+            <th>Suosikki</th>
           </tr>
         </thead>
         <tbody id="restaurant-tbody">
@@ -79,18 +86,43 @@
         <button id="tab-register">Rekisteröidy</button>
       </div>
       <form id="login-form">
-        <input type="text" id="login-username" placeholder="Käyttäjatunnus" required>
+        <input type="text" id="login-username" placeholder="Käyttäjätunnus" required>
         <input type="password" id="login-password" placeholder="Salasana" required>
         <button type="submit">Kirjaudu sisään</button>
       </form>
       <form id="register-form" class="hidden">
-        <input type="text" id="reg-username" placeholder="Käyttäjaяtunnus" required>
+        <input type="text" id="reg-username" placeholder="Käyttäjätunnus" required>
         <input type="email" id="reg-email" placeholder="Sähköposti" required>
         <input type="password" id="reg-password" placeholder="Salasana" required>
         <button type="submit">Luo tili</button>
       </form>
-      <button id="auth-close-trigger"
-        style="margin-top: 10px; background: #666; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer;">Sulje</button>
+      <button id="auth-close-trigger">Sulje</button>
+    </div>
+  </dialog>
+
+  <dialog id="profile-modal">
+    <div class="modal-content">
+      <h2>Oma profiili</h2>
+      <div class="profile-summary">
+        <img id="profile-avatar-preview" src="data:," alt="Profiilikuva" class="hidden">
+        <p id="fav-restaurant-display">Suosikkiravintola: Ei valittu</p>
+      </div>
+
+      <form id="avatar-form">
+        <label for="avatar-input" class="form-section-label">Vaihda profiilikuva:</label>
+        <input type="file" id="avatar-input" accept="image/*" required>
+        <button type="submit">Lataa kuva</button>
+      </form>
+
+      <form id="profile-update-form">
+        <label for="edit-username" class="form-section-label">Päivitä tiedot:</label>
+        <input type="text" id="edit-username" placeholder="Uusi käyttäjätunnus">
+        <input type="email" id="edit-email" placeholder="Uusi sähköposti">
+        <input type="password" id="edit-password" placeholder="Uusi salasana (jätä tyhjäksi jos ei muutu)">
+        <button type="submit">Tallenna muutokset</button>
+      </form>
+
+      <button id="profile-close-trigger">Sulje</button>
     </div>
   </dialog>
 </body>
