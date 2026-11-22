@@ -34,22 +34,27 @@ function updateAuthUI() {
     const navAvatar = document.getElementById('nav-avatar');
     const profileAvatarPreview = document.getElementById('profile-avatar-preview');
     const favDisplay = document.getElementById('fav-restaurant-display');
+    const favFilterBar = document.getElementById('favorites-filter-bar');
+    const thFavorite = document.getElementById('th-favorite');
 
-    if (state.user && state.token) {
+    const isLoggedIn = Boolean(state.user && state.token);
+
+    if (isLoggedIn) {
         loginNavBtn?.classList.add('hidden');
         userProfileNav?.classList.remove('hidden');
+        favFilterBar?.classList.remove('hidden');
+        thFavorite?.classList.remove('hidden');
+
         if (navUsername) navUsername.textContent = state.user.username;
 
         if (state.user.avatar) {
             const avatarUrl = state.user.avatar.startsWith('http')
                 ? state.user.avatar
                 : `${API_BASE_URL}/uploads/${state.user.avatar}`;
-
             if (navAvatar) {
                 navAvatar.src = avatarUrl;
                 navAvatar.classList.remove('hidden');
             }
-
             if (profileAvatarPreview) {
                 profileAvatarPreview.src = avatarUrl;
                 profileAvatarPreview.classList.remove('hidden');
@@ -71,9 +76,15 @@ function updateAuthUI() {
         loginNavBtn?.classList.remove('hidden');
         userProfileNav?.classList.add('hidden');
         navAvatar?.classList.add('hidden');
+        favFilterBar?.classList.add('hidden');
+        thFavorite?.classList.add('hidden');
+
+        if (filterFavoritesEl && filterFavoritesEl.checked) {
+            filterFavoritesEl.checked = false;
+            filterRestaurants();
+        }
     }
 }
-
 async function init() {
     initMap();
     setupEventListeners();
@@ -109,8 +120,9 @@ function initMap() {
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap'
     }).addTo(state.map);
-}
 
+    setTimeout(() => state.map.invalidateSize(), 100);
+}
 function populateCityFilter() {
     if (!filterCityEl) return;
     const cities = [...new Set(state.restaurants.map(r => r.city).filter(Boolean))].sort();
@@ -121,10 +133,11 @@ function populateCityFilter() {
         filterCityEl.appendChild(option);
     });
 }
-
 function renderRestaurants(closestId = null) {
     if (!tbodyElement) return;
     tbodyElement.innerHTML = '';
+
+    const isLoggedIn = Boolean(state.user && state.token);
 
     state.filteredRestaurants.forEach(restaurant => {
         const tr = document.createElement('tr');
@@ -133,7 +146,7 @@ function renderRestaurants(closestId = null) {
         if (restaurant._id === state.selectedRestaurantId) tr.classList.add('highlight');
         if (restaurant._id === closestId) tr.classList.add('closest');
 
-        const isFav = state.favorites.includes(restaurant._id) || state.user?.favouriteRestaurant === restaurant._id;
+        const isFav = isLoggedIn && (state.favorites.includes(restaurant._id) || state.user?.favouriteRestaurant === restaurant._id);
         if (isFav) tr.classList.add('favorite');
 
         const starSymbol = isFav ? '★' : '☆';
@@ -141,23 +154,22 @@ function renderRestaurants(closestId = null) {
         tr.innerHTML = `
             <td>${restaurant.name}</td>
             <td>${restaurant.address}</td>
-            <td class="star-cell">
-                <span class="star-click">${starSymbol}</span>
-            </td>
+            ${isLoggedIn ? `<td class="star-cell"><span class="star-click">${starSymbol}</span></td>` : ''}
         `;
 
-        const starEl = tr.querySelector('.star-click');
+        if (isLoggedIn) {
+            const starEl = tr.querySelector('.star-click');
+            starEl?.addEventListener('click', async (e) => {
+                e.stopPropagation();
 
-        starEl.addEventListener('click', async (e) => {
-            e.stopPropagation();
-            const index = state.favorites.indexOf(restaurant._id);
-            if (index === -1) {
-                state.favorites.push(restaurant._id);
-            } else {
-                state.favorites.splice(index, 1);
-            }
-            localStorage.setItem('favouriteRestaurants', JSON.stringify(state.favorites));
-            if (state.token && state.user) {
+                const index = state.favorites.indexOf(restaurant._id);
+                if (index === -1) {
+                    state.favorites.push(restaurant._id);
+                } else {
+                    state.favorites.splice(index, 1);
+                }
+                localStorage.setItem('favouriteRestaurants', JSON.stringify(state.favorites));
+
                 try {
                     const updated = await API.updateProfile(state.token, { favouriteRestaurant: restaurant._id });
                     if (updated?.data) {
@@ -167,15 +179,15 @@ function renderRestaurants(closestId = null) {
                 } catch (err) {
                     console.error('Suosikin tallennus epäonnistui:', err);
                 }
-            }
-            renderRestaurants(closestId);
-        });
+
+                filterRestaurants();
+            });
+        }
 
         tr.addEventListener('click', () => dispatchRowActivation(restaurant, tr));
         tbodyElement.appendChild(tr);
     });
 }
-
 
 function updateMapMarkers() {
     if (!state.map) return;
@@ -330,7 +342,8 @@ function findNearestRestaurant(lat, lng) {
 function filterRestaurants() {
     const city = filterCityEl ? filterCityEl.value : 'all';
     const company = filterCompanyEl ? filterCompanyEl.value : 'all';
-    const onlyFavorites = filterFavoritesEl ? filterFavoritesEl.checked : false;
+    const isLoggedIn = Boolean(state.user && state.token);
+    const onlyFavorites = isLoggedIn && filterFavoritesEl ? filterFavoritesEl.checked : false;
 
     state.filteredRestaurants = state.restaurants.filter(res => {
         const matchCity = city === 'all' || res.city === city;
@@ -344,6 +357,7 @@ function filterRestaurants() {
     renderRestaurants();
     updateMapMarkers();
 }
+
 function setupEventListeners() {
     const safeListen = (id, event, callback) => {
         const el = document.getElementById(id);
@@ -355,7 +369,6 @@ function setupEventListeners() {
         navigator.geolocation.getCurrentPosition(position => {
             const { latitude, longitude } = position.coords;
             if (state.map) {
-                L.marker([latitude, longitude]).addTo(state.map).bindPopup('Sinä olet tässä').openPopup();
                 findNearestRestaurant(latitude, longitude);
             }
         }, err => alert('Paikannus epäonnistui: ' + err.message));
@@ -432,7 +445,6 @@ function setupEventListeners() {
                     authModal?.close();
                     updateAuthUI();
                     renderRestaurants();
-                    alert('Kirjautuminen onnistui!');
                 } else {
                     alert(res.message || 'Kirjautumisvirhe');
                 }

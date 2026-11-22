@@ -50,31 +50,38 @@
       <button id="btn-locate">Etsi lähin ravintola</button>
     </div>
 
-    <div id="map"></div>
+    <div class="content-split">
+      <div id="map"></div>
 
-    <section id="restaurant-table-wrapper">
-      <div class="table-header-row">
-        <h2>Ravintolalista</h2>
-        <div id="favorites-filter-bar">
-          <label for="filter-favorites" class="favorites-label">
-            <input type="checkbox" id="filter-favorites">
-            Näytä vain suosikit ★
-          </label>
+      <section id="restaurant-table-wrapper">
+        <p>Klikka ravintola alla olevalla listalla nähdäksesi ravintolan ruokalistat.</p>
+
+        <div class="table-header-row">
+          <h2>Ravintolalista</h2>
+          <div id="favorites-filter-bar" class="hidden">
+            <label for="filter-favorites" class="favorites-label">
+              <input type="checkbox" id="filter-favorites">
+              Näytä vain suosikit ★
+            </label>
+          </div>
         </div>
-      </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th>Ravintola</th>
-            <th>Osoite</th>
-            <th>Suosikki</th>
-          </tr>
-        </thead>
-        <tbody id="restaurant-tbody">
-        </tbody>
-      </table>
-    </section>
+        <div class="table-scroll-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Ravintola</th>
+                <th>Osoite</th>
+                <th id="th-favorite" class="hidden">Suosikki</th>
+              </tr>
+            </thead>
+            <tbody id="restaurant-tbody">
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
   </main>
 
   <dialog id="details-modal"></dialog>
